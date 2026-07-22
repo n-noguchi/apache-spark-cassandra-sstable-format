@@ -1,0 +1,94 @@
+# Minimal cassandra.yaml for SSTable parsing (DatabaseDescriptor.toolInitialization)
+# Not used to run a server — only initializes partitioner & internal state.
+
+cluster_name: 'Spark Cassandra SSTable DS'
+num_tokens: 16
+hinted_handoff_enabled: false
+max_hint_window_in_ms: 10800000
+hinted_handoff_throttle_in_kb: 1024
+max_hints_delivery_threads: 2
+hints_directory: /tmp/csstds-cassandra/hints
+hints_flush_period_in_ms: 10000
+max_hints_file_size_in_mb: 128
+batchlog_replay_throttle_in_kb: 1024
+
+authenticator: AllowAllAuthenticator
+authorizer: AllowAllAuthorizer
+role_manager: CassandraRoleManager
+
+roles_validity_in_ms: 2000
+permissions_validity_in_ms: 2000
+
+partitioner: org.apache.cassandra.dht.Murmur3Partitioner
+
+data_file_directories:
+    - /tmp/csstds-cassandra/data
+commitlog_directory: /tmp/csstds-cassandra/commitlog
+cdc_raw_directory: /tmp/csstds-cassandra/cdc_raw
+saved_caches_directory: /tmp/csstds-cassandra/saved_caches
+
+disk_failure_policy: stop
+commit_failure_policy: stop
+key_cache_size_in_mb: 0
+row_cache_size_in_mb: 0
+counter_cache_size_in_mb: 0
+
+commitlog_sync: periodic
+commitlog_sync_period_in_ms: 10000
+commitlog_segment_size_in_mb: 32
+
+seed_provider:
+    - class_name: org.apache.cassandra.locator.SimpleSeedProvider
+      parameters:
+          - seeds: "127.0.0.1:9042"
+
+concurrent_reads: 32
+concurrent_writes: 32
+concurrent_counter_writes: 32
+concurrent_materialized_view_writes: 32
+
+memtable_allocation_type: heap_buffers
+index_summary_capacity_in_mb: 0
+trickle_fsync: false
+trickle_fsync_interval_in_kb: 10240
+
+storage_port: 7000
+ssl_storage_port: 7001
+listen_address: 127.0.0.1
+start_native_transport: false
+start_rpc: false
+native_transport_port: 9042
+rpc_address: 127.0.0.1
+rpc_port: 9160
+
+snapshot_before_compaction: false
+auto_snapshot: false
+column_index_size_in_kb: 64
+column_index_cache_size_in_kb: 2
+compaction_throughput_mb_per_sec: 0
+compaction_large_partition_warning_threshold_mb: 100
+sstable_preemptive_open_interval_in_mb: 50
+
+read_request_timeout_in_ms: 5000
+range_request_timeout_in_ms: 10000
+write_request_timeout_in_ms: 2000
+counter_write_request_timeout_in_ms: 5000
+cas_contention_timeout_in_ms: 1000
+truncate_request_timeout_in_ms: 60000
+request_timeout_in_ms: 10000
+
+dynamic_snitch_update_interval_in_ms: 100
+dynamic_snitch_reset_interval_in_ms: 600000
+dynamic_snitch_badness_threshold: 0.1
+
+endpoint_snitch: SimpleSnitch
+
+incremental_backups: false
+
+phi_convict_threshold: 8
+
+batch_size_warn_threshold_in_kb: 5
+batch_size_fail_threshold_in_kb: 50
+
+gc_warn_threshold_in_ms: 1000
+back_pressure_enabled: false

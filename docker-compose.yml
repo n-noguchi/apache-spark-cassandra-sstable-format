@@ -1,0 +1,44 @@
+# Cassandra SSTable → Spark DataSource 検証環境
+services:
+  cassandra:
+    image: cassandra:3.11.0
+    container_name: csstds-cassandra
+    environment:
+      - CASSANDRA_CLUSTER_NAME=csstds
+      - CASSANDRA_NUM_TOKENS=16
+      - MAX_HEAP_SIZE=1G
+      - HEAP_NEWSIZE=256m
+    volumes:
+      - cassandra-data:/var/lib/cassandra
+      - ./docker/cassandra/init:/docker-entrypoint-initdb.d
+    healthcheck:
+      test: ["CMD-SHELL", "cqlsh -e 'describe keyspaces' 2>/dev/null"]
+      interval: 10s
+      timeout: 10s
+      retries: 30
+      start_period: 60s
+
+  spark-test:
+    image: apache/spark:3.5.0
+    container_name: csstds-spark-test
+    user: root
+    volumes:
+      - cassandra-data:/var/lib/cassandra:ro
+      - ./target/spark-cassandra-sstable.jar:/jars/spark-cassandra-sstable.jar:ro
+      - ./scripts:/scripts:ro
+    environment:
+      - SPARK_LOCAL_IP=127.0.0.1
+    entrypoint: ["/bin/bash", "-c"]
+    command:
+      - |
+        set -e
+        echo "[spark-test] Starting Spark..."
+        /opt/spark/bin/spark-submit \
+          --jars /jars/spark-cassandra-sstable.jar \
+          --master 'local[1]' \
+          --driver-memory 1g \
+          --conf spark.driver.extraJavaOptions='--add-opens=java.base/java.lang=ALL-UNNAMED --add-opens=java.base/java.nio=ALL-UNNAMED --add-opens=java.base/sun.nio.ch=ALL-UNNAMED --add-opens=java.base/java.util=ALL-UNNAMED --add-opens=java.base/java.lang.reflect=ALL-UNNAMED --add-opens=java.base/java.io=ALL-UNNAMED' \
+          /scripts/test_read.py
+
+volumes:
+  cassandra-data:
